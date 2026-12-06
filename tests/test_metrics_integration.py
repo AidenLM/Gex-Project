@@ -50,6 +50,7 @@ class MetricsIntegrationTest(unittest.TestCase):
                 "AB": 1, "NAB": 1, "CII": 1, "CNII": 1, "CE": 1, "CNE": 1, "IEI": 0, "INEI": 1,
                 "AddLGM": 3, "DelLGM": 0, "ChurnGM": 3, "NoMGM": 1,
                 "AddLOC": 3, "DelLOC": 0, "churnLOC": 3, "AddF": 1, "DelF": 0,
+                "AddSAM": 0, "DelSAM": 0, "ChurnSAM": 0,
             }
             self.assertEqual(compute_combined_metrics(repo, [first, second, first]), expected)
             self.assertEqual(compute_combined_metrics(repo, [other])["NAB"], 1)
@@ -57,7 +58,7 @@ class MetricsIntegrationTest(unittest.TestCase):
             data = Path(__file__).resolve().parents[1] / "feature_extraction/data/dataset_dev_anonymized.csv"
             with data.open(encoding="utf-8", newline="") as f:
                 columns = next(csv.reader(f))
-            self.assertEqual(len(names), 17)
+            self.assertEqual(len(names), 20)
             self.assertEqual(names["NonCE"], expected["CNE"])
             self.assertTrue(names.keys() <= set(columns))
 

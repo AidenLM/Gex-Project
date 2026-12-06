@@ -11,6 +11,7 @@ from pydriller import Git
 
 from feature_extraction.gradle_maven import GradleMavenFeatures
 from feature_extraction.loc_files import LocFilesFeatures
+from feature_extraction.spring_architecture import SpringArchitectureError, SpringArchitectureFeatures
 
 # This test entry point keeps the two feature branches' source layouts intact.
 sys.path.insert(0, str(Path(__file__).resolve().parent / "gex-java-metrics"))
@@ -30,23 +31,24 @@ DATASET_ALIASES = {
 
 
 def compute_combined_metrics(repo_path, commit_ids, *, dataset_names=False):
-    """Run both extractors for the same selection in the same local Git repo."""
+    """Run the feature extractors for the same selection in the same local Git repo."""
     commits = list(dict.fromkeys(commit_ids))
     java = compute_java_structure(repo_path, commits)  # Validates the complete selection.
     source = Git(str(Path(repo_path).resolve()))
-    build, loc = GradleMavenFeatures(), LocFilesFeatures()
+    build, loc, spring = GradleMavenFeatures(), LocFilesFeatures(), SpringArchitectureFeatures()
     try:
         for oid in commits:
             commit = source.get_commit(oid)
             build.update(commit)
             loc.update(commit)
+            spring.update(commit)
     finally:
         source.clear()
 
     if dataset_names:
         java = {DATASET_ALIASES[key]: value for key, value in java.items()}
     combined = {}
-    for group in (java, build.result(), loc.result()):
+    for group in (java, build.result(), loc.result(), spring.result()):
         if combined.keys() & group.keys():
             raise RuntimeError("Feature names overlap between extractors.")
         combined.update(group)
@@ -61,7 +63,7 @@ def main():
     args = cli.parse_args()
     try:
         metrics = compute_combined_metrics(args.repo, args.commit, dataset_names=args.dataset_names)
-    except JavaStructureError as exc:
+    except (JavaStructureError, SpringArchitectureError) as exc:
         cli.exit(1, f"{exc}\n")
     print(json.dumps(metrics, indent=2))
 
