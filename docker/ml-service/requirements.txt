@@ -1,0 +1,9 @@
+# Modelin eğitildiği sürümler (ml/requirements.txt ile aynı olmalı)
+numpy==1.26.4
+pandas==2.2.2
+scikit-learn==1.4.2
+imbalanced-learn==0.12.3
+joblib==1.4.2
+# Servis
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
