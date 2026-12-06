@@ -45,8 +45,10 @@ def _git(repo: Path, *args: str, stdin: bytes | None = None) -> bytes:
         raise JavaStructureError(f"git {args[0]} failed: {reason}") from exc
 
 
-def _checked_commits(repo: Path, commit_ids: Iterable[str]) -> list[str]:
-    """Require full commit IDs belonging to readable, non-merge history."""
+def validate_commit_selection(
+    repo: Path, commit_ids: Iterable[str], *, allow_merges: bool = False,
+) -> list[str]:
+    """Validate full commit IDs in a non-shallow repository."""
     if isinstance(commit_ids, str):
         raise JavaStructureError("Pass a collection of full commit IDs.")
     commits = list(dict.fromkeys(commit_ids))
@@ -70,7 +72,7 @@ def _checked_commits(repo: Path, commit_ids: Iterable[str]) -> list[str]:
     if set(history) != set(commits):
         raise JavaStructureError("The selection contains objects that are not commits.")
     for oid in commits:
-        if len(history[oid]) > 1:
+        if not allow_merges and len(history[oid]) > 1:
             raise JavaStructureError(f"Merge commit {oid[:12]} is not supported; select non-merge commits.")
     return commits
 
@@ -131,7 +133,7 @@ def compute_java_structure(repo_path: str | Path, commit_ids: Iterable[str]) -> 
     repository may be bare; analysis reads Git blobs without running Java code.
     """
     repo = Path(repo_path).resolve()
-    commits = _checked_commits(repo, commit_ids)
+    commits = validate_commit_selection(repo, commit_ids)
     parser = Parser(Language(tree_sitter_java.language()))
     totals = dict.fromkeys(JAVA_STRUCTURE_KEYS, 0)
 
