@@ -9,6 +9,7 @@ md5(lower-case name without spaces), so we group commits the same way.
 New feature groups only need to be added to EXTRACTORS.
 """
 import hashlib
+import math
 import sys
 from collections import defaultdict
 
@@ -17,8 +18,9 @@ from pydriller import Repository
 
 from gradle_maven import GradleMavenFeatures
 from loc_files import LocFilesFeatures
+from process_metrics import ProcessFeatures
 
-EXTRACTORS = [LocFilesFeatures, GradleMavenFeatures]
+EXTRACTORS = [LocFilesFeatures, GradleMavenFeatures, ProcessFeatures]
 
 
 def anon(name: str) -> str:
@@ -39,7 +41,9 @@ def main(repo_path, project, csv_path):
         ours = {}
         for extractor in devs[row.name_without_spaces]:
             ours.update(extractor.result())
-        diff = {c: (v, int(row[c])) for c, v in ours.items() if v != row[c]}
+        # DiP and ICT are fractional days: allow ~1.5 minutes of rounding
+        diff = {c: (round(v, 3), round(float(row[c]), 3)) for c, v in ours.items()
+                if not math.isclose(v, row[c], abs_tol=1e-3)}
         for c in ours:
             exact[c] += c not in diff
         if diff:

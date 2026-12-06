@@ -7,6 +7,7 @@ Column names match `data/dataset_dev_anonymized.csv`, so the output can be fed t
 |---|---|---|
 | `loc_files.py` | Lines of Code, Number of files | AddLOC, DelLOC, churnLOC, AddF, DelF |
 | `gradle_maven.py` | Gradle/Maven Structure | AddLGM, DelLGM, ChurnGM, NoMGM |
+| `process_metrics.py` | Process Metrics | NoC, DiP, ICT (+ `fetch_followers` via GitHub API) |
 | `validate_features.py` | Validate features against dataset | compares our values with the dataset |
 
 ## Interface
@@ -18,8 +19,9 @@ metrics, Spring architecture) can plug into the same loop:
 from pydriller import Repository
 from loc_files import LocFilesFeatures
 from gradle_maven import GradleMavenFeatures
+from process_metrics import ProcessFeatures
 
-extractors = [LocFilesFeatures(), GradleMavenFeatures()]
+extractors = [LocFilesFeatures(), GradleMavenFeatures(), ProcessFeatures()]
 for commit in Repository("path/or/url").traverse_commits():
     if commit_belongs_to_applicant(commit):   # "Map GitHub username to commit authors" card
         for e in extractors:
@@ -42,6 +44,12 @@ published values (7 projects, 101 developers, each cloned at its extraction comm
   projects). `settings.gradle`, `gradle.properties` and wrapper files lowered the match rate.
 - **NoMGM:** a module is created when a new `pom.xml` / `build.gradle` is added, in any folder.
   Matches 100 of 101 developers.
+- **NoC:** all commits of the developer, merge commits included (78/101 exact; 70 without merges).
+- **DiP:** days between the first and last commit, fractional, using committer dates (79/101 exact;
+  68 with author dates).
+- **ICT:** DiP / NoC, not DiP / (NoC - 1). The dataset satisfies ICT = DiP / NoC exactly in 515 of 703
+  rows; most of the others are rows whose NoC is doubled. 78/101 exact.
+- **followers:** one GitHub API request (`fetch_followers`). The model does not use it.
 - **Developer anonymisation:** `name_without_spaces` = md5(lower-case author name without spaces).
   `validate_features.py` uses this to match dataset rows to real commit authors.
 - The model notebook of the authors drops `followers`, so the model uses 23 features, not 24.
@@ -55,8 +63,8 @@ published values (7 projects, 101 developers, each cloned at its extraction comm
   filters, first-parent history and whitespace-insensitive diffs: none explained it. The authors
   used a modified PyDriller that is not published; asking them for it is the fastest fix.
 
-Results on spring-petclinic (24 developers, exact matches): NoMGM 24, AddF/DelF 21,
-AddLGM/DelLGM 19, DelLOC 16, AddLOC 14.
+Results on spring-petclinic (24 developers, exact matches): NoMGM 24, AddF/DelF 21, DiP 21,
+ICT 20, NoC 19, AddLGM/DelLGM 19, DelLOC 16, AddLOC 14.
 
 ## Run
 
