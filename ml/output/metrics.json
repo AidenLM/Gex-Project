@@ -1,0 +1,66 @@
+{
+  "chosen": "notebook (75 trees, no depth limit)",
+  "cv_4fold": {
+    "notebook (75 trees, no depth limit)": {
+      "f1": {
+        "mean": 0.7719,
+        "std": 0.0435
+      },
+      "recall": {
+        "mean": 0.6933,
+        "std": 0.0488
+      },
+      "precision": {
+        "mean": 0.8731,
+        "std": 0.0562
+      },
+      "balanced_accuracy": {
+        "mean": 0.8384,
+        "std": 0.0256
+      }
+    },
+    "paper best (300 trees, depth 2)": {
+      "f1": {
+        "mean": 0.7663,
+        "std": 0.0591
+      },
+      "recall": {
+        "mean": 0.6621,
+        "std": 0.0729
+      },
+      "precision": {
+        "mean": 0.9138,
+        "std": 0.0327
+      },
+      "balanced_accuracy": {
+        "mean": 0.8261,
+        "std": 0.0372
+      }
+    }
+  },
+  "features": [
+    "NoC",
+    "NoAB",
+    "NoNAB",
+    "NoCII",
+    "NoCnII",
+    "NoCE",
+    "NonCE",
+    "NoInEI",
+    "NoIEI",
+    "AddLGM",
+    "DelLGM",
+    "ChurnGM",
+    "NoMGM",
+    "AddLOC",
+    "DelLOC",
+    "churnLOC",
+    "AddF",
+    "DelF",
+    "AddSAM",
+    "DelSAM",
+    "ChurnSAM",
+    "DiP",
+    "ICT"
+  ]
+}
