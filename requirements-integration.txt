@@ -1,0 +1,2 @@
+-r gex-java-metrics/requirements.txt
+pydriller==2.12
