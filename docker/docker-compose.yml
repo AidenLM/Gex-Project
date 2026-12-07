@@ -1,0 +1,43 @@
+# GEX - tüm sistem. Veritabanı Supabase'de (bulutta), burada container yok.
+# Şimdilik sadece ml-service çalışıyor;
+# backend ve frontend hazır olunca ilgili blokların yorumunu kaldırın.
+services:
+  ml-service:
+    build:
+      context: ..
+      dockerfile: docker/ml-service/Dockerfile
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
+
+  # metrics-service:   # Deniz & Batuhan'ın metrik kodu (Python) hazır olunca
+  #   build:
+  #     context: ..
+  #     dockerfile: docker/metrics-service/Dockerfile
+  #   ports:
+  #     - "8001:8001"
+  #   environment:
+  #     GITHUB_TOKEN: ${GITHUB_TOKEN}
+
+  # backend:
+  #   build: ../backend
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     SUPABASE_URL: ${SUPABASE_URL}
+  #     SUPABASE_KEY: ${SUPABASE_KEY}
+  #     ML_SERVICE_URL: http://ml-service:8000
+  #     METRICS_SERVICE_URL: http://metrics-service:8001
+  #     GITHUB_TOKEN: ${GITHUB_TOKEN}
+  #   depends_on:
+  #     ml-service: { condition: service_healthy }
+
+  # frontend:
+  #   build: ../frontend
+  #   ports:
+  #     - "3000:3000"
+  #   depends_on:
+  #     - backend
