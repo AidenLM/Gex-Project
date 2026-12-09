@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, callFunction, firstMessage, formatDate, statusLabel, supabase } from "../lib";
 import type { FieldErrors, MyApplication, Position } from "../lib";
+import { useView } from "../useView";
 
 export default function Applicant({ userId }: { userId: string }) {
   const [positions, setPositions] = useState<Position[] | null>(null);
   const [mine, setMine] = useState<MyApplication[]>([]);
-  const [applyingTo, setApplyingTo] = useState<number | null>(null);
+  const [view, go, back] = useView();
 
   const load = useCallback(async () => {
     const [open, applications] = await Promise.all([
@@ -33,7 +34,29 @@ export default function Applicant({ userId }: { userId: string }) {
     };
   }, [load]);
 
+  const applyId = view.startsWith("apply-") ? Number(view.slice(6)) : null;
+  const applyPosition = positions?.find((p) => p.position_id === applyId);
   const appliedIds = new Set((mine as (MyApplication & { position_id: number })[]).map((a) => a.position_id));
+
+  if (applyId !== null) {
+    return (
+      <>
+        <button className="link" onClick={back}>← Back to positions</button>
+        <h1 style={{ marginTop: 12 }}>Apply: {applyPosition?.title ?? "Position"}</h1>
+        {applyPosition?.description && <p className="muted">{applyPosition.description}</p>}
+        <div className="panel">
+          <ApplyForm
+            positionId={applyId}
+            onCancel={back}
+            onDone={() => {
+              load();
+              go("");
+            }}
+          />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -52,21 +75,11 @@ export default function Applicant({ userId }: { userId: string }) {
                 <h3>{position.title}</h3>
                 {appliedIds.has(position.position_id) ? (
                   <span className="muted">Applied</span>
-                ) : applyingTo !== position.position_id ? (
-                  <button onClick={() => setApplyingTo(position.position_id)}>Apply</button>
-                ) : null}
+                ) : (
+                  <button onClick={() => go(`apply-${position.position_id}`)}>Apply</button>
+                )}
               </div>
               {position.description && <p className="muted">{position.description}</p>}
-              {applyingTo === position.position_id && (
-                <ApplyForm
-                  positionId={position.position_id}
-                  onCancel={() => setApplyingTo(null)}
-                  onDone={() => {
-                    setApplyingTo(null);
-                    load();
-                  }}
-                />
-              )}
             </li>
           ))}
         </ul>
@@ -124,7 +137,7 @@ function ApplyForm({ positionId, onDone, onCancel }: { positionId: number; onDon
   const change = (index: number, value: string) => setUrls(urls.map((url, i) => (i === index ? value : url)));
 
   return (
-    <form onSubmit={submit} style={{ marginTop: 12 }}>
+    <form onSubmit={submit}>
       <label>Repository links</label>
       {urls.map((url, index) => (
         <div key={index}>
@@ -154,7 +167,7 @@ function ApplyForm({ positionId, onDone, onCancel }: { positionId: number; onDon
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="submit" disabled={busy}>{busy ? "Checking your repositories…" : "Send application"}</button>
-        <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+        <button type="button" className="secondary" onClick={onCancel}>Back</button>
       </div>
     </form>
   );

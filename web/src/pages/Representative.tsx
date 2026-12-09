@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, callFunction, firstMessage, formatDate, statusLabel, supabase } from "../lib";
 import type { Position, RepApplication } from "../lib";
+import { useView } from "../useView";
 
 type PositionWithApplications = Position & { application: RepApplication[] };
 
@@ -12,7 +13,7 @@ const SELECT =
 
 export default function Representative() {
   const [positions, setPositions] = useState<PositionWithApplications[] | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [view, go, back] = useView();
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -34,6 +35,22 @@ export default function Representative() {
     };
   }, [load]);
 
+  if (view === "new-position") {
+    return (
+      <>
+        <button className="link" onClick={back}>← Back to positions</button>
+        <h1 style={{ marginTop: 12 }}>New position</h1>
+        <NewPosition
+          onCancel={back}
+          onDone={() => {
+            load();
+            go("");
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <div className="row">
@@ -41,17 +58,9 @@ export default function Representative() {
           <h1>Your positions</h1>
           <p className="muted">Open a position, then evaluate the people who applied.</p>
         </div>
-        {!creating && <button onClick={() => setCreating(true)}>New position</button>}
+        <button onClick={() => go("new-position")}>New position</button>
       </div>
 
-      {creating && (
-        <NewPosition
-          onDone={() => {
-            setCreating(false);
-            load();
-          }}
-        />
-      )}
 
       {positions === null ? (
         <p className="muted">Loading…</p>
@@ -64,7 +73,7 @@ export default function Representative() {
   );
 }
 
-function NewPosition({ onDone }: { onDone: () => void }) {
+function NewPosition({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +96,7 @@ function NewPosition({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form className="panel" onSubmit={submit} style={{ marginTop: 16 }}>
+    <form className="panel" onSubmit={submit}>
       <label htmlFor="title">Job title</label>
       <input id="title" name="title" required />
       <label htmlFor="description">Description</label>
@@ -96,7 +105,7 @@ function NewPosition({ onDone }: { onDone: () => void }) {
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="submit" disabled={busy}>{busy ? "Saving…" : "Create position"}</button>
-        <button type="button" className="secondary" onClick={onDone}>Cancel</button>
+        <button type="button" className="secondary" onClick={onCancel}>Back</button>
       </div>
     </form>
   );
