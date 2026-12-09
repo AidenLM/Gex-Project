@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 MODEL_PATH = os.getenv("MODEL_PATH", "/app/models/experience_model.joblib")
+# Başvuranın commit sayısı bunun altındaysa tahmin yine yapılır ama uyarı döner (SRS 5a).
+MIN_COMMITS = int(os.getenv("MIN_COMMITS", "3"))
 
 bundle = joblib.load(MODEL_PATH)  # Sadece ekibin train.py ile ürettiği dosyayı yükleyin
 model = bundle["model"]
@@ -44,4 +46,5 @@ def predict(body: Metrics):
     if missing:
         raise HTTPException(422, f"Eksik metrikler: {missing}")
     p = float(model.predict_proba(prepare(body.metrics))[0][POS_INDEX])
-    return {"experienced": p >= 0.5, "probability": round(p, 4)}
+    low_data = body.metrics["NoC"] < MIN_COMMITS
+    return {"experienced": p >= 0.5, "probability": round(p, 4), "low_data_warning": low_data}
